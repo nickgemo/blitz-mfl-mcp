@@ -208,15 +208,15 @@ Args:
             position: p?.position ?? "?",
             team: p?.team ?? "",
             age: p?.age,
-            ytdPoints: ytd.get(id) ?? 0,
+            ytdPoints: ytd.get(id),
           };
         })
-        .sort((x, y) => y.ytdPoints - x.ytdPoints || x.name.localeCompare(y.name));
+        .sort((x, y) => (y.ytdPoints ?? -Infinity) - (x.ytdPoints ?? -Infinity) || x.name.localeCompare(y.name));
       const page = paginate(list, a.limit, a.offset);
       return respond(a.response_format, { league: info.name, season: t.season, ...page }, () =>
         [
           header(t, info.name, `Free agents${a.position ? `: ${a.position}` : ""}`),
-          table(["Player", "Pos", "NFL", "Age", "YTD pts"], page.items.map((p) => [p.name, p.position, p.team, p.age, p.ytdPoints.toFixed(2)])),
+          table(["Player", "Pos", "NFL", "Age", "YTD pts"], page.items.map((p) => [p.name, p.position, p.team, p.age, p.ytdPoints?.toFixed(2) ?? "unreported"])),
           "",
           pagingNote(page),
         ].join("\n"),
@@ -329,9 +329,11 @@ Args:
         if (fr) {
           const raw = await ctx.client.league(t, "rosters", { FRANCHISE: fr.id });
           const rosterIds = toArray<Record<string, unknown>>(dig(raw, "rosters", "franchise"))
+            .filter((f) => text(f.id) === fr.id)
             .flatMap((f) => toArray<Record<string, unknown>>(f.player))
             .map((p) => text(p.id) ?? "");
           ids = ids.length ? ids.filter((i) => rosterIds.includes(i)) : rosterIds;
+          if (!ids.length) return respond(a.response_format, {league:info.name, scope:fr.name, items:[]}, () => header(t,info.name,fr.name)+"No matching rostered players.");
           scopeLabel = fr.name;
         }
       }
@@ -346,6 +348,7 @@ Args:
         ctx.players.byId(t.season),
       ]);
       const list = toArray<Record<string, unknown>>(dig(raw, "playerScores", "playerScore"))
+        .filter((s) => !ids.length || ids.includes(text(s.id) ?? ""))
         .map((s) => {
           const id = text(s.id) ?? "";
           const p = players.get(id);

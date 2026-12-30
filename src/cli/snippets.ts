@@ -2,22 +2,13 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 export const CLIENTS = ["claude-desktop", "claude-code", "cursor", "vscode", "gemini-cli", "antigravity", "windsurf"] as const;
 export type Client = (typeof CLIENTS)[number];
 
-/**
- * How an app should start the server. Run through npx (the published package), that's `npx -y mfl-mcp-server`.
- * Run from a local checkout (`node dist/index.js ...`), point at that build with absolute paths instead, so it
- * works before the package is on npm and in apps that don't inherit your shell's PATH.
- */
-function launchCommand(): { command: string; args: string[] } {
-  const entry = process.argv[1] ? path.resolve(process.argv[1]) : "";
-  const viaNpx = !entry || /[\\/]_npx[\\/]|[\\/]node_modules[\\/]/.test(entry);
-  return viaNpx ? { command: "npx", args: ["-y", "mfl-mcp-server"] } : { command: process.execPath, args: [entry] };
-}
-
-const local = launchCommand();
+// Always start the installed fork, even when the original launch used npx.
+const local = { command: process.execPath, args: [fileURLToPath(new URL("../../dist/index.js", import.meta.url))] };
 
 /** Arguments for `claude mcp add` that register this server for every project. */
 export const claudeCodeAddArgs = ["mcp", "add", "--scope", "user", "mfl", "--", local.command, ...local.args];

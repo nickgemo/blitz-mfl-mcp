@@ -59,7 +59,7 @@ export function buildRosters(
         age: meta?.age,
         rosterStatus: STATUS_LABEL[text(p.status) ?? ""] ?? text(p.status) ?? "Active",
         salary: num(p.salary),
-        contractYear: text(p.contractYear),
+        contractYear: text(p.contractYear)?.trim(),
         contractInfo: text(p.contractInfo),
         contractStatus: text(p.contractStatus),
         drafted: text(p.drafted),
@@ -83,7 +83,7 @@ Defaults to YOUR franchise when one is configured. Use franchise="all" to see ev
 
 Args:
   - league, season: optional. Use season to see a previous season's final rosters.
-  - franchise (string, optional): "mine" (default), "all", a franchise ID like "0007", or a team/owner name.
+  - franchise (string, optional): "mine" (when configured), "all", a franchise ID like "0007", or a team/owner name.
   - week (number, optional): roster as of a specific week.
   - position (string, optional): only show this position, e.g. "QB", "LB", "S".
   - status (string, optional): 'active' | 'taxi' | 'ir' to filter roster status.
@@ -95,7 +95,7 @@ Examples:
   - "What did my taxi squad look like last year?" -> { season: 2025, status: "taxi" }`,
       inputSchema: {
         ...leagueArgs,
-        franchise: z.string().max(100).optional().describe('"mine" (default), "all", a franchise ID, or a team/owner name.'),
+        franchise: z.string().max(100).optional().describe('"mine" (when configured), "all", a franchise ID, or a team/owner name.'),
         week: weekArg,
         position: z.string().max(10).optional().describe('Filter to one position, e.g. "RB" or "LB".'),
         status: z.enum(["active", "taxi", "ir"]).optional().describe("Filter by roster status."),
@@ -105,8 +105,7 @@ Examples:
     safe(async ({ league, season, franchise, week, position, status, response_format }) => {
       const t = target(ctx, league, season);
       const info = await ctx.leagues.get(t);
-      const defaultScope = t.franchiseId ? "mine" : "all";
-      const fr = resolveFranchise(franchise, t, info, defaultScope);
+      const fr = resolveFranchise(franchise, t, info, "mine");
       const [raw, players] = await Promise.all([
         ctx.client.league(t, "rosters", { FRANCHISE: fr?.id, W: week }),
         ctx.players.byId(t.season),
@@ -119,7 +118,7 @@ Examples:
           ...r,
           players: r.players.filter(
             (p) =>
-              (!position || p.position.toLowerCase() === position.toLowerCase()) &&
+              (!position || (position.toUpperCase() === "DL" ? ["DT","DE","DL"] : position.toUpperCase() === "DB" ? ["CB","S","DB"] : [position.toUpperCase()]).includes(p.position.toUpperCase())) &&
               (!statusLabel || p.rosterStatus === statusLabel),
           ),
         }));
@@ -134,11 +133,12 @@ Examples:
           parts.push(
             `_${Object.entries(r.counts).map(([k, v]) => `${k}: ${v}`).join(" · ")}${position || statusLabel ? ` · showing ${r.players.length} after filters` : ""}_\n`,
           );
-          const headers = ["Player", "Pos", "NFL", "Age", "Status", ...(showMoney ? ["Salary", "Contract"] : [])];
+          const headers = ["ID", "Player", "Pos", "NFL", "Age", "Status", ...(showMoney ? ["Salary", "Contract"] : [])];
           parts.push(
             table(
               headers,
               r.players.map((p) => [
+                p.id,
                 p.name,
                 p.position,
                 p.team,
@@ -163,18 +163,18 @@ Examples:
 
 Args:
   - league, season: optional.
-  - franchise (string, optional): "mine", "all" (default), a franchise ID, or a team name.
+  - franchise (string, optional): "mine" (when configured), "all", a franchise ID, or a team name.
   - response_format: 'markdown' (default) or 'json'.`,
       inputSchema: {
         ...leagueArgs,
-        franchise: z.string().max(100).optional().describe('"mine", "all" (default), a franchise ID, or a team name.'),
+        franchise: z.string().max(100).optional().describe('"mine" (when configured), "all", a franchise ID, or a team name.'),
       },
       annotations: readOnly,
     },
     safe(async ({ league, season, franchise, response_format }) => {
       const t = target(ctx, league, season);
       const info = await ctx.leagues.get(t);
-      const fr = resolveFranchise(franchise, t, info, "all");
+      const fr = resolveFranchise(franchise, t, info, "mine");
       const raw = await ctx.client.league(t, "futureDraftPicks");
       let owners = toArray<Record<string, unknown>>(dig(raw, "futureDraftPicks", "franchise")).map((f) => {
         const id = text(f.id) ?? "";

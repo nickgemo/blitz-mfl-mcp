@@ -108,7 +108,7 @@ Have these ready (see the README section "Find your MFL info"):
       const e = err as MflError;
       console.log(`\n  Could not verify with MFL: ${e.message}${e.hint ? `\n  ${e.hint}` : ""}`);
       franchiseId = normalizeFranchiseId(await ask("  Your franchise ID if you know it, e.g. 0007 (blank to skip)"));
-      console.log("  Saving anyway; run `npx -y mfl-mcp-server doctor` after fixing the key.");
+      console.log("  Saving anyway; run `node dist/index.js doctor` after fixing the key.");
     }
     if (franchiseId) draft.franchiseId = franchiseId;
 
@@ -198,7 +198,7 @@ export async function runDoctor(): Promise<void> {
     console.log(`API client name (User-Agent): ${cfg.userAgent}`);
   }
   if (cfg.leagues.length === 0) {
-    console.log("No leagues configured. Run: npx -y mfl-mcp-server setup");
+    console.log("No leagues configured. Run: node dist/index.js setup");
     process.exitCode = 1;
     return;
   }

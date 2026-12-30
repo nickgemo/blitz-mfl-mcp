@@ -20,7 +20,7 @@
       "franchiseId": "0003",
       "seasons": {
         "2026": { "apiKey": "PASTE_KEY_HERE" },
-        "2025": { "apiKey": "PASTE_KEY_HERE", "leagueId": "54321", "franchiseId": "0011" }
+        "2025": { "apiKey": "PASTE_KEY_HERE", "leagueId": "54321", "franchiseId": "0052" }
       }
     }
   ]

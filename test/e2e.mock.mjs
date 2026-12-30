@@ -1,11 +1,19 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+// Isolate the suite from personal profiles and cached player files.
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+for (const key of Object.keys(process.env)) if (key.startsWith("MFL_")) delete process.env[key];
+const sandbox = mkdtempSync(join(tmpdir(), "mfl-test-"));
+process.once("exit", () => rmSync(sandbox, { recursive: true, force: true }));
+process.env.HOME = process.env.USERPROFILE = sandbox;
 process.env.MFL_CONFIG_JSON = JSON.stringify({
   defaultLeague: "dynasty",
   leagues: [{ alias: "dynasty", leagueId: "12345", franchiseId: "7",
     seasons: { "2026": { apiKey: "KEY26" }, "2025": { apiKey: "KEY25" } } }]
 });
-process.env.MFL_CACHE_DIR = (await import("node:os")).tmpdir() + "/mfl-mcp-test-cache";
+process.env.MFL_CACHE_DIR = sandbox;
 const calls = [];
 const fx = {
   league: { league: { id: "12345", name: "Test Dynasty IDP", rosterSize: "70", taxiSquad: "5", injuredReserve: "3", startWeek: "1", endWeek: "17", lastRegularSeasonWeek: "14",
@@ -41,7 +49,27 @@ globalThis.fetch = async (url) => {
   return r;
 };
 import assert from "node:assert/strict";
-const { loadConfig } = await import("../dist/config.js");
+const { loadConfig, resolveTarget } = await import("../dist/config.js");
+// Both league repositories run the same suite against their checked-in preset.
+const inlineProfile = process.env.MFL_CONFIG_JSON;
+delete process.env.MFL_CONFIG_JSON;
+const preset = JSON.parse(readFileSync(new URL("../config/league.json", import.meta.url), "utf8"));
+const home = process.cwd();
+process.chdir(sandbox);
+const defaultConfig = loadConfig();
+process.chdir(home);
+assert.equal(defaultConfig.leagues.length, 1);
+assert.equal(resolveTarget(defaultConfig).leagueId, preset.leagueId);
+assert.equal(resolveTarget(defaultConfig).franchiseId, undefined);
+for (const [year, leagueId] of Object.entries(preset.history ?? {})) {
+  assert.equal(resolveTarget(defaultConfig, preset.alias, Number(year)).leagueId, leagueId);
+}
+process.env.MFL_FRANCHISE_ID = "7";
+assert.equal(resolveTarget(loadConfig()).franchiseId, "0007");
+delete process.env.MFL_FRANCHISE_ID;
+process.env.MFL_CONFIG_JSON = inlineProfile;
+assert.equal(loadConfig().leagues.length, 1);
+assert.equal(resolveTarget(loadConfig()).leagueId, "12345");
 const { createContext } = await import("../dist/tools/common.js");
 const { buildServer } = await import("../dist/server.js");
 const server = buildServer(createContext(loadConfig()));
@@ -61,7 +89,13 @@ const run = async (name, args = {}, expectError = false) => {
   assert.equal(Boolean(r.isError), expectError, `${name} ${JSON.stringify(args)}: ${text}`);
   return text;
 };
-assert.equal(tools.tools.length, 14);
+assert.equal(tools.tools.length, 18);
+assert.ok(tools.tools.every(t => t.annotations.readOnlyHint));
+assert.match(await run("mfl_cap_scenario", { franchise: "Rival FC", changes: [{ id: "15000", remove: true }] }), /Hypothetical .*0 players/);
+assert.match(await run("mfl_trade_comparables", { position: "LB" }), /1 matching trades/);
+assert.match(await run("mfl_trade_partners", { want: "QB", franchise: "Rival FC" }), /Patrick Mahomes/);
+assert.match(await run("mfl_compare_waivers", { position: "QB", franchise: "0007" }), /Patrick Mahomes/);
+await run("mfl_cap_scenario", { franchise: "0001", changes: [{ id: "13116", remove: true }] }, true);
 await run("mfl_list_leagues");
 await run("mfl_get_league");
 assert.match(await run("mfl_get_roster"), /Patrick Mahomes/);

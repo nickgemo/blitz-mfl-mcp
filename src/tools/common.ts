@@ -72,8 +72,7 @@ export function header(t: ResolvedTarget, leagueName: string, title: string): st
 export function respond(format: "markdown" | "json", data: unknown, markdown: () => string): CallToolResult {
   if (format === "json") {
     const text = fitJson(data);
-    const structured = data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : { data };
-    return { content: [{ type: "text", text }], structuredContent: structured };
+    return { content: [{ type: "text", text }] };
   }
   let body = markdown();
   if (body.length > CHARACTER_LIMIT) {
@@ -81,8 +80,7 @@ export function respond(format: "markdown" | "json", data: unknown, markdown: ()
       body.slice(0, CHARACTER_LIMIT) +
       `\n\n[Truncated at ${CHARACTER_LIMIT} characters. Narrow the request with filters such as franchise, position, week, or limit/offset.]`;
   }
-  const structured = data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : { data };
-  return { content: [{ type: "text", text: body }], structuredContent: structured };
+  return { content: [{ type: "text", text: body }] };
 }
 
 /**

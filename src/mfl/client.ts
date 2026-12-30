@@ -101,7 +101,7 @@ export class MflClient {
 
       if (res.status === 429 || res.status === 503) {
         throw new MflError(
-          `MFL is rate-limiting requests (HTTP ${res.status}).`,
+          `MFL is temporarily unavailable or rate-limiting requests (HTTP ${res.status}).`,
           "Wait a minute before retrying, and prefer fewer, broader calls.",
         );
       }
@@ -141,7 +141,8 @@ export class MflClient {
 
 function safeHost(u: string): string | undefined {
   try {
-    return new URL(u).host;
+    const url = new URL(u);
+    return url.protocol === "https:" && /^(?:api|www[0-9]*)\.myfantasyleague\.com$/.test(url.host) ? url.host : undefined;
   } catch {
     return undefined;
   }
@@ -155,7 +156,7 @@ function describeTarget(t?: ResolvedTarget): string | undefined {
 function apiKeyHint(t?: ResolvedTarget): string {
   if (!t) return "This data requires an MFL API key.";
   if (!t.configured) {
-    return `League ${t.leagueId} is not in your config. Add it with its ${t.season} API key (run \`npx -y mfl-mcp-server setup\`).`;
+    return `League ${t.leagueId} is not in your config. Add it with its ${t.season} API key (run \`node dist/index.js setup\`).`;
   }
   if (!t.apiKey) {
     return `No API key is configured for league "${t.alias}" in the ${t.season} season. Each season has its own key: log in to MFL, open the league's Help > Developer's API page for ${t.season}, copy the APIKEY, and add it under seasons."${t.season}".apiKey.`;

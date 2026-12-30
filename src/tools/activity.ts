@@ -28,9 +28,9 @@ function assets(list: string | undefined, players: Map<string, Player>, info: Le
     .map((tok) => asset(tok, players, info));
 }
 
-function describeTransaction(tx: Record<string, unknown>, players: Map<string, Player>, info: LeagueInfo) {
+export function describeTransaction(tx: Record<string, unknown>, players: Map<string, Player>, info: LeagueInfo) {
   const type = text(tx.type) ?? "UNKNOWN";
-  const fid = text(tx.franchise) ?? "";
+  const fid = text(tx.franchise) ?? text(tx.franchise1) ?? "";
   const team = franchiseName(info, fid);
   const body = text(tx.transaction) ?? "";
   const [left = "", right = ""] = body.split("|");
@@ -134,6 +134,8 @@ Examples:
         ctx.players.byId(t.season),
       ]);
       const txs = toArray<Record<string, unknown>>(dig(raw, "transactions", "transaction"))
+        .filter((tx) => (a.type === "ALL" || text(tx.type) === a.type)
+          && (!fr || [tx.franchise,tx.franchise1,tx.franchise2].includes(fr.id)))
         .map((tx) => describeTransaction(tx, players, info))
         .slice(0, a.count);
       return respond(a.response_format, { league: info.name, season: t.season, count: txs.length, transactions: txs }, () => {

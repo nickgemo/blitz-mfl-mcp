@@ -80,23 +80,35 @@ function resolveSecret(value: string | undefined): string | undefined {
   return value.trim();
 }
 
-function leagueFromEnv(): LeagueConfig | undefined {
+// Use the repository preset only when the caller supplied no league settings.
+const PresetSchema = z.object({
+  alias: z.string().min(1),
+  name: z.string().min(1),
+  leagueId: z.string().regex(/^\d+$/),
+  history: z.record(z.string().regex(/^\d{4}$/), z.string().regex(/^\d+$/)).default({}),
+});
+type Preset = z.infer<typeof PresetSchema>;
+
+function leagueFromEnv(preset?: Preset): LeagueConfig | undefined {
   const env = process.env;
-  const leagueId = env.MFL_LEAGUE_ID;
+  const leagueId = preset?.leagueId ?? env.MFL_LEAGUE_ID;
   if (blank(leagueId)) return undefined;
   const seasonRaw = env.MFL_SEASON;
   const season = !blank(seasonRaw) && /^\d{4}$/.test(seasonRaw.trim()) ? Number(seasonRaw) : currentMflSeason();
-  const seasons: Record<string, z.infer<typeof SeasonSchema>> = {};
-  seasons[String(season)] = { apiKey: blank(env.MFL_API_KEY) ? undefined : env.MFL_API_KEY };
+  const seasons: Record<string, z.infer<typeof SeasonSchema>> = Object.fromEntries(
+    Object.entries(preset?.history ?? {}).map(([year, leagueId]) => [year, { leagueId }]),
+  );
+  seasons[String(season)] = { ...seasons[String(season)], apiKey: blank(env.MFL_API_KEY) ? undefined : env.MFL_API_KEY };
   if (!blank(env.MFL_PREVIOUS_SEASON_API_KEY)) {
-    seasons[String(season - 1)] = { apiKey: env.MFL_PREVIOUS_SEASON_API_KEY };
+    seasons[String(season - 1)] = { ...seasons[String(season - 1)], apiKey: env.MFL_PREVIOUS_SEASON_API_KEY };
   }
   for (const [k, v] of Object.entries(env)) {
     const m = /^MFL_API_KEY_(\d{4})$/.exec(k);
     if (m && !blank(v)) seasons[m[1]] = { ...(seasons[m[1]] ?? {}), apiKey: v };
   }
   return LeagueSchema.parse({
-    alias: blank(env.MFL_LEAGUE_ALIAS) ? "default" : env.MFL_LEAGUE_ALIAS,
+    alias: blank(env.MFL_LEAGUE_ALIAS) ? (preset?.alias ?? "default") : env.MFL_LEAGUE_ALIAS,
+    name: preset?.name,
     leagueId: leagueId.trim(),
     franchiseId: blank(env.MFL_FRANCHISE_ID) ? undefined : env.MFL_FRANCHISE_ID,
     defaultSeason: season,
@@ -141,10 +153,16 @@ export function loadConfig(): AppConfig {
     sources.push("MFL_CONFIG_JSON");
   }
 
-  const envLeague = leagueFromEnv();
+  let envLeague = leagueFromEnv();
+  if (!envLeague && !byAlias.size) {
+    // Resolve relative to this module, independent of the MCP client's working directory.
+    const raw = fs.readFileSync(new URL("../config/league.json", import.meta.url), "utf8");
+    envLeague = leagueFromEnv(PresetSchema.parse(JSON.parse(raw)));
+    sources.push("config/league.json");
+  }
   if (envLeague) {
     byAlias.set(envLeague.alias.toLowerCase(), envLeague);
-    sources.push("environment variables");
+    if (!sources.includes("config/league.json")) sources.push("environment variables");
   }
 
   return {
@@ -196,7 +214,7 @@ export function resolveTarget(cfg: AppConfig, league?: string, season?: number):
     lc = defaultLeagueConfig(cfg);
     if (!lc) {
       throw new Error(
-        "No MFL league is configured yet. Run `npx -y mfl-mcp-server setup` to create ~/.mfl-mcp/config.json, " +
+        "No MFL league is configured yet. Run `node dist/index.js setup` to create ~/.mfl-mcp/config.json, " +
           "or pass a numeric league ID in the `league` argument (works for public leagues only).",
       );
     }

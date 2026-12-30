@@ -113,7 +113,7 @@ export class PlayerStore {
   }
 }
 
-function toPlayer(p: Record<string, unknown>): Player {
+export function toPlayer(p: Record<string, unknown>): Player {
   const mflName = text(p.name) ?? "";
   return {
     id: text(p.id) ?? "",

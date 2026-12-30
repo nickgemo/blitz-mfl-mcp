@@ -11,3 +11,7 @@ mfl-mcp.config.json
 .mfl-mcp/
 *.log
 .DS_Store
+
+.openai/hosting.json
+.dev.vars
+.wrangler/

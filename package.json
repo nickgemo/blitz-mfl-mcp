@@ -1,14 +1,14 @@
 {
-  "name": "mfl-mcp-server",
+  "name": "blitz-mfl-mcp",
   "version": "1.0.0",
-  "description": "MCP server for MyFantasyLeague (MFL): rosters, players, standings, transactions, draft picks and more for any AI assistant that supports MCP (Claude, ChatGPT, Gemini, Cursor, VS Code).",
-  "homepage": "https://github.com/gsypolt/mfl-mcp-server#readme",
+  "description": "Read-only MyFantasyLeague tools for Blitz Fantasy Football League with optional franchise selection, cap scenarios, trade research and waiver comparisons.",
+  "homepage": "https://github.com/nickgemo/blitz-mfl-mcp#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/gsypolt/mfl-mcp-server.git"
+    "url": "git+https://github.com/nickgemo/blitz-mfl-mcp.git"
   },
   "bugs": {
-    "url": "https://github.com/gsypolt/mfl-mcp-server/issues"
+    "url": "https://github.com/nickgemo/blitz-mfl-mcp/issues"
   },
   "author": "gsypolt",
   "type": "module",
@@ -20,10 +20,11 @@
     "dist",
     "README.md",
     "LICENSE",
-    "config/mfl-mcp.config.example.json"
+    "config/mfl-mcp.config.example.json",
+    "config/league.json"
   ],
   "scripts": {
-    "build": "tsc && node -e \"require('fs').chmodSync('dist/index.js', 0o755)\"",
+    "build": "tsc && node -e \"require('fs').chmodSync('dist/index.js', 0o755)\" && node scripts/build-node.mjs",
     "prepare": "npm run build",
     "start": "node dist/index.js",
     "start:http": "node dist/index.js serve --http",
@@ -31,9 +32,12 @@
     "setup": "node dist/index.js setup",
     "doctor": "node dist/index.js doctor",
     "inspect": "npx @modelcontextprotocol/inspector node dist/index.js",
-    "test": "npm run build && node test/e2e.mock.mjs",
+    "test": "npm run test:node && npm run test:worker",
     "pack:mcpb": "npm run build && npx -y @anthropic-ai/mcpb pack . mfl-mcp-server.mcpb",
-    "clean": "rm -rf dist"
+    "clean": "rm -rf dist",
+    "build:worker": "node worker/build.mjs",
+    "test:worker": "npm run build:worker && node --test worker/*.test.mjs",
+    "test:node": "npm run build && node test/e2e.mock.mjs"
   },
   "keywords": [
     "mcp",
@@ -60,6 +64,8 @@
     "@types/express": "^5.0.0",
     "@types/node": "^22.10.0",
     "tsx": "^4.19.2",
-    "typescript": "^5.7.2"
-  }
+    "typescript": "^5.7.2",
+    "esbuild": "0.28.2"
+  },
+  "private": true
 }

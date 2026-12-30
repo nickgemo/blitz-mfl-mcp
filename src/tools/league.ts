@@ -24,7 +24,7 @@ Args:
       const data = { configSources: ctx.cfg.sources, leagues };
       return respond(response_format, data, () => {
         if (leagues.length === 0) {
-          return "No leagues are configured. The user should run `npx -y mfl-mcp-server setup`. Public leagues can still be queried by passing a numeric league ID.";
+          return "No leagues are configured. The user should run `node dist/index.js setup`. Public leagues can still be queried by passing a numeric league ID.";
         }
         const rows = leagues.flatMap((l) =>
           (l.seasons as Array<Record<string, unknown>>).map((s) => [

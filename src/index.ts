@@ -19,19 +19,19 @@ import { createContext } from "./tools/common.js";
 const HELP = `${SERVER_NAME} ${SERVER_VERSION}: MyFantasyLeague tools for AI assistants (MCP)
 
 Usage:
-  npx -y mfl-mcp-server                   Start the local server (your AI app runs this for you)
-  npx -y mfl-mcp-server setup             Set up your leagues (creates ~/.mfl-mcp/config.json)
-  npx -y mfl-mcp-server doctor            Check that every league/season connects
-  npx -y mfl-mcp-server config <app>      Show connection settings: ${CLIENTS.join(", ")}, all
+  node dist/index.js                   Start the local server (your AI app runs this for you)
+  node dist/index.js setup             Set up your leagues (creates ~/.mfl-mcp/config.json)
+  node dist/index.js doctor            Check that every league/season connects
+  node dist/index.js config <app>      Show connection settings: ${CLIENTS.join(", ")}, all
         [--write]                         Add mfl to that app's config file for you (claude-desktop, antigravity, gemini-cli, cursor, windsurf)
-  npx -y mfl-mcp-server hosted-env        Print the secrets to paste into a cloud host
-  npx -y mfl-mcp-server serve --http      Hosted mode (for cloud routines, claude.ai, ChatGPT)
+  node dist/index.js hosted-env        Print the secrets to paste into a cloud host
+  node dist/index.js serve --http      Hosted mode (for cloud routines, claude.ai, ChatGPT)
         [--port 3000] [--host 0.0.0.0]    Env: PORT, MFL_HTTP_HOST, MFL_MCP_SECRET
 
 Config: MFL_CONFIG=/path/config.json, MFL_CONFIG_JSON='{...}', or MFL_LEAGUE_ID / MFL_FRANCHISE_ID /
         MFL_SEASON / MFL_API_KEY / MFL_API_KEY_2025 environment variables.
         MFL_USER_AGENT sets your registered MFL API client name.
-Docs:   https://github.com/gsypolt/mfl-mcp-server#readme`;
+Defaults: config/league.json. Set MFL_FRANCHISE_ID to enable "mine".`;
 
 function flag(args: string[], name: string): string | undefined {
   const i = args.indexOf(name);
@@ -65,7 +65,7 @@ async function main(): Promise<void> {
     const { randomBytes } = await import("node:crypto");
     const cfg = loadConfig();
     if (cfg.leagues.length === 0) {
-      console.error("No leagues configured yet. Run `npx -y mfl-mcp-server setup` first.");
+      console.error("No leagues configured yet. Run `node dist/index.js setup` first.");
       process.exitCode = 1;
       return;
     }
@@ -125,7 +125,7 @@ async function main(): Promise<void> {
   await server.connect(new StdioServerTransport());
   console.error(
     `${SERVER_NAME} ${SERVER_VERSION} running on stdio. Leagues: ${
-      cfg.leagues.map((l) => l.alias).join(", ") || "none configured (run `npx -y mfl-mcp-server setup`)"
+      cfg.leagues.map((l) => l.alias).join(", ") || "none configured (run `node dist/index.js setup`)"
     }`,
   );
 }

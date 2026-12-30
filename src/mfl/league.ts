@@ -112,7 +112,7 @@ export function resolveFranchise(
     if (!target.franchiseId) {
       throw new MflError(
         `No franchiseId is configured for league "${target.alias}", so "mine" is ambiguous.`,
-        `Pass franchise="all", a franchise ID, or a team name, or add franchiseId to the config. Teams: ${franchiseList(league)}`,
+        `Pass a franchise ID or team name, set MFL_FRANCHISE_ID, or request all teams where supported. Teams: ${franchiseList(league)}`,
       );
     }
     return findById(target.franchiseId, league);

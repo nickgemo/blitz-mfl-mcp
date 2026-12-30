@@ -1,4 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { analyses } from "../worker/analysis.mjs";
 import { z } from "zod";
 import { SERVER_NAME, SERVER_VERSION } from "./constants.js";
 import { registerActivityTools } from "./tools/activity.js";
@@ -9,7 +10,7 @@ import { registerRosterTools } from "./tools/rosters.js";
 
 const INSTRUCTIONS = `Read-only access to MyFantasyLeague (MFL) fantasy football leagues, including dynasty and IDP leagues.
 - Call mfl_list_leagues to see configured leagues, seasons, and the user's franchise.
-- "My team" = the configured franchise; most tools default to it.
+- Only use "mine" if a franchise is configured. Otherwise ask which franchise to use or specify its name or ID.
 - Pass season (e.g. 2025) to look at a previous season. API keys are per league AND per season.
 - Use mfl_get_players to look up player IDs, ages, draft capital, and who owns a player.
 - Prefer the dedicated tools; use mfl_export only for MFL request types they don't cover.
@@ -22,6 +23,7 @@ export function buildServer(ctx: ToolContext): McpServer {
   registerRosterTools(server, ctx);
   registerPlayerTools(server, ctx);
   registerActivityTools(server, ctx);
+  analyses(server, ctx);
 
   // Prompts double as ready-made "routine" instructions for scheduled tasks.
   const leagueArg = { league: z.string().optional().describe("League alias or ID (optional; default league if blank).") };

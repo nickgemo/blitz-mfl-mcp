@@ -1,28 +1,36 @@
 {
   "manifest_version": "0.3",
-  "name": "mfl-mcp-server",
-  "display_name": "MyFantasyLeague (MFL)",
+  "name": "blitz-mfl-mcp",
+  "display_name": "Blitz MFL",
   "version": "1.0.0",
-  "description": "Ask Claude about your MyFantasyLeague leagues: rosters, players, standings, transactions, draft picks, injuries, and scores.",
+  "description": "Read-only MyFantasyLeague tools for Blitz Fantasy Football League with optional franchise selection, cap scenarios, trade research and waiver comparisons.",
   "long_description": "Read-only access to MyFantasyLeague.com leagues, including private dynasty and IDP leagues. Look up your roster, any team's roster, the full player database with ages and draft capital, standings, schedules, trades and waiver moves, future draft picks, injuries, free agents, and fantasy points. Supports the current season and previous seasons (each season has its own MFL API key).",
   "author": {
     "name": "gsypolt"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/gsypolt/mfl-mcp-server"
+    "url": "git+https://github.com/nickgemo/blitz-mfl-mcp.git"
   },
-  "homepage": "https://github.com/gsypolt/mfl-mcp-server",
-  "documentation": "https://github.com/gsypolt/mfl-mcp-server#readme",
-  "support": "https://github.com/gsypolt/mfl-mcp-server/issues",
+  "homepage": "https://github.com/nickgemo/blitz-mfl-mcp#readme",
+  "documentation": "https://github.com/nickgemo/blitz-mfl-mcp#readme",
+  "support": "https://github.com/nickgemo/blitz-mfl-mcp/issues",
   "license": "MIT",
-  "keywords": ["fantasy football", "myfantasyleague", "mfl", "dynasty", "idp"],
+  "keywords": [
+    "fantasy football",
+    "myfantasyleague",
+    "mfl",
+    "dynasty",
+    "idp"
+  ],
   "server": {
     "type": "node",
     "entry_point": "dist/index.js",
     "mcp_config": {
       "command": "node",
-      "args": ["${__dirname}/dist/index.js"],
+      "args": [
+        "${__dirname}/dist/index.js"
+      ],
       "env": {
         "MFL_LEAGUE_ID": "${user_config.league_id}",
         "MFL_FRANCHISE_ID": "${user_config.franchise_id}",
@@ -38,13 +46,13 @@
     "api_client_name": {
       "type": "string",
       "title": "MFL API client name",
-      "description": "The client name you registered with MFL (see the README: \"Register an MFL API client\"). Sent with every request so MFL knows who is calling.",
+      "description": "Optional registered MFL API client name.",
       "required": false
     },
     "league_id": {
       "type": "string",
       "title": "League ID",
-      "description": "The number in your league's web address, e.g. 12345 in www47.myfantasyleague.com/2026/home/12345. Leave blank only if you use a config file below.",
+      "description": "Optional override for the bundled league.",
       "required": false
     },
     "franchise_id": {
@@ -76,33 +84,110 @@
     "config_file": {
       "type": "file",
       "title": "Config file (optional, advanced)",
-      "description": "For several leagues or more seasons, pick a config.json created by `npx -y mfl-mcp-server setup` (usually ~/.mfl-mcp/config.json).",
+      "description": "Optional custom config for Node. It replaces the repository preset.",
       "required": false
     }
   },
   "tools": [
-    { "name": "mfl_list_leagues", "description": "List configured leagues and seasons" },
-    { "name": "mfl_get_league", "description": "League settings and teams" },
-    { "name": "mfl_get_roster", "description": "Your roster or any team's roster" },
-    { "name": "mfl_get_players", "description": "Search players, ages, draft capital, ownership" },
-    { "name": "mfl_get_standings", "description": "League standings" },
-    { "name": "mfl_get_schedule", "description": "Matchups and results" },
-    { "name": "mfl_get_transactions", "description": "Trades, adds, drops, waivers" },
-    { "name": "mfl_get_future_draft_picks", "description": "Future draft picks by team" },
-    { "name": "mfl_get_draft_results", "description": "Draft results" },
-    { "name": "mfl_get_injuries", "description": "Injury report for your players" },
-    { "name": "mfl_get_free_agents", "description": "Available players ranked by points" },
-    { "name": "mfl_get_player_scores", "description": "Fantasy points by week or season" },
-    { "name": "mfl_get_live_scoring", "description": "Live matchup scores" },
-    { "name": "mfl_export", "description": "Any other MFL export request (advanced, read-only)" }
+    {
+      "name": "mfl_list_leagues",
+      "description": "List configured leagues and seasons"
+    },
+    {
+      "name": "mfl_get_league",
+      "description": "League settings and teams"
+    },
+    {
+      "name": "mfl_get_roster",
+      "description": "Your roster or any team's roster"
+    },
+    {
+      "name": "mfl_get_players",
+      "description": "Search players, ages, draft capital, ownership"
+    },
+    {
+      "name": "mfl_get_standings",
+      "description": "League standings"
+    },
+    {
+      "name": "mfl_get_schedule",
+      "description": "Matchups and results"
+    },
+    {
+      "name": "mfl_get_transactions",
+      "description": "Trades, adds, drops, waivers"
+    },
+    {
+      "name": "mfl_get_future_draft_picks",
+      "description": "Future draft picks by team"
+    },
+    {
+      "name": "mfl_get_draft_results",
+      "description": "Draft results"
+    },
+    {
+      "name": "mfl_get_injuries",
+      "description": "Injury report for your players"
+    },
+    {
+      "name": "mfl_get_free_agents",
+      "description": "Available players ranked by points"
+    },
+    {
+      "name": "mfl_get_player_scores",
+      "description": "Fantasy points by week or season"
+    },
+    {
+      "name": "mfl_get_live_scoring",
+      "description": "Live matchup scores"
+    },
+    {
+      "name": "mfl_export",
+      "description": "Any other MFL export request (advanced, read-only)"
+    },
+    {
+      "name": "mfl_cap_scenario",
+      "description": "Estimate cap room and simulate salary, contract or roster changes."
+    },
+    {
+      "name": "mfl_trade_comparables",
+      "description": "Look up completed trades with matching players or positions."
+    },
+    {
+      "name": "mfl_trade_partners",
+      "description": "Screen other teams by positional depth and trade activity."
+    },
+    {
+      "name": "mfl_compare_waivers",
+      "description": "Compare available players with a selected roster using league scoring."
+    }
   ],
   "prompts": [
-    { "name": "mfl_daily_roster_check", "description": "Injuries, league moves, and pickup ideas", "text": "Run my daily MFL roster check." },
-    { "name": "mfl_weekly_recap", "description": "Weekly league recap", "text": "Write my weekly MFL league recap." },
-    { "name": "mfl_trade_prep", "description": "Dynasty trade prep against another team", "arguments": ["other_team"], "text": "Help me prepare a dynasty trade with ${arguments.other_team}." }
+    {
+      "name": "mfl_daily_roster_check",
+      "description": "Injuries, league moves, and pickup ideas",
+      "text": "Run my daily MFL roster check."
+    },
+    {
+      "name": "mfl_weekly_recap",
+      "description": "Weekly league recap",
+      "text": "Write my weekly MFL league recap."
+    },
+    {
+      "name": "mfl_trade_prep",
+      "description": "Dynasty trade prep against another team",
+      "arguments": [
+        "other_team"
+      ],
+      "text": "Help me prepare a dynasty trade with ${arguments.other_team}."
+    }
   ],
   "compatibility": {
-    "platforms": ["darwin", "win32", "linux"],
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
     "runtimes": {
       "node": ">=20.0.0"
     }
